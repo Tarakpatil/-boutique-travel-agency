@@ -1,0 +1,21 @@
+# Production: no seed data, no schema generation. All connection details come from the environment.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logs:
+  path: ${LOG_PATH:logs}

@@ -1,0 +1,25 @@
+target/
+!.mvn/wrapper/maven-wrapper.properties
+
+### IDE ###
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+*.tmp
+hs_err_pid*
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Secrets / local config ###
+.env
+.env.local
+!.env.example
+
+### Logs ###
+logs/
+*.log

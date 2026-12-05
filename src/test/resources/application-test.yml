@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/travel_boutique_test}
+    username: ${TEST_DB_USER:travel_app}
+    password: ${TEST_DB_PASSWORD:change-me}
+    hikari:
+      maximum-pool-size: 6
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+    clean-disabled: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+app:
+  jwt:
+    secret: test-only-secret-that-is-at-least-32-characters-long
+    issuer: travel-boutique-api
+    ttl: PT30M
+  cart:
+    max-seats-per-booking: 9
+
+logging:
+  level:
+    root: WARN
+    com.boutiquetravel: INFO
+    org.flywaydb: INFO
