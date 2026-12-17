@@ -73,6 +73,17 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    public TokenResponse tokenForUser(Long userId) {
+        AppUser user = users.findById(userId)
+                .orElseThrow(() -> ApiException.unauthorized("Account no longer exists"));
+        if (!user.isEnabled()) {
+            throw ApiException.unauthorized("Account is disabled");
+        }
+        CustomerProfile profile = profiles.findByUserId(userId).orElse(null);
+        return token(user, profile);
+    }
+
+    @Transactional(readOnly = true)
     public UserResponse me(Long userId) {
         AppUser user = users.findById(userId)
                 .orElseThrow(() -> ApiException.unauthorized("Account no longer exists"));

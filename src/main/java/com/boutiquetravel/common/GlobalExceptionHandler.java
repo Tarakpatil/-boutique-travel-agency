@@ -24,10 +24,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApi(ApiException ex, HttpServletRequest request) {
-        ApiError body = new ApiError(
-                java.time.Instant.now(), ex.getStatus().value(), ex.getCode(), ex.getMessage(),
-                request.getRequestURI(), ex.getFieldErrors());
-        return ResponseEntity.status(ex.getStatus()).body(body);
+        ApiError body = new ApiError("about:blank", ex.getCode(), ex.getStatus().value(), ex.getMessage(),
+                request.getRequestURI(), ex.getCode(), java.time.Instant.now(), ex.getFieldErrors());
+        return ResponseEntity.status(ex.getStatus())
+                .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -37,7 +38,7 @@ public class GlobalExceptionHandler {
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
-        return ResponseEntity.badRequest()
+        return ResponseEntity.badRequest().contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.validation("Request validation failed", request.getRequestURI(), errors));
     }
 
@@ -47,14 +48,14 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getConstraintViolations().forEach(v ->
                 errors.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        return ResponseEntity.badRequest()
+        return ResponseEntity.badRequest().contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.validation("Request validation failed", request.getRequestURI(), errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException ex,
                                                          HttpServletRequest request) {
-        return ResponseEntity.badRequest()
+        return ResponseEntity.badRequest().contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.BAD_REQUEST, "MALFORMED_JSON",
                         "Request body is missing or malformed", request.getRequestURI()));
     }
@@ -62,7 +63,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex,
                                                        HttpServletRequest request) {
-        return ResponseEntity.badRequest()
+        return ResponseEntity.badRequest().contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER",
                         "Invalid value for parameter '%s'".formatted(ex.getName()), request.getRequestURI()));
     }
@@ -70,7 +71,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleConflict(DataIntegrityViolationException ex, HttpServletRequest request) {
         log.warn("Data integrity violation on {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
+        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.CONFLICT, "CONFLICT",
                         "The request conflicts with existing data", request.getRequestURI()));
     }
@@ -78,21 +79,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ApiError> handleOptimisticLock(ObjectOptimisticLockingFailureException ex,
                                                          HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
+        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION",
                         "The record was modified by another request; retry", request.getRequestURI()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied", request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception on {}", request.getRequestURI(), ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                 .body(ApiError.of(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                         "Unexpected server error", request.getRequestURI()));
     }

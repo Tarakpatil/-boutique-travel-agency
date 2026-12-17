@@ -15,7 +15,7 @@ import static com.boutiquetravel.catalog.CatalogDtos.TourSummary;
 
 @Tag(name = "Catalog")
 @RestController
-@RequestMapping("/api/tours")
+@RequestMapping({"/api/v1/tours", "/api/tours"})
 public class CatalogController {
 
     private final CatalogService catalogService;
@@ -36,3 +36,4 @@ public class CatalogController {
         return catalogService.getPublishedByCode(code);
     }
 }
+

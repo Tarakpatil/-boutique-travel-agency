@@ -1,9 +1,9 @@
 package com.boutiquetravel.order;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
@@ -14,5 +14,10 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
 
     Optional<CustomerOrder> findByIdempotencyKey(String idempotencyKey);
 
-    Page<CustomerOrder> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    List<CustomerOrder> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    List<CustomerOrder> findAllByOrderByCreatedAtDesc();
+
+    @EntityGraph(attributePaths = {"items", "items.departure", "history", "user"})
+    Optional<CustomerOrder> findDetailedById(Long id);
 }

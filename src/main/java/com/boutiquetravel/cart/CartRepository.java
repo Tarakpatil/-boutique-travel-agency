@@ -1,5 +1,6 @@
 package com.boutiquetravel.cart;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -11,10 +12,9 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
 
     Optional<Cart> findByUserIdAndStatus(Long userId, CartStatus status);
 
-    /**
-     * Concurrency-safe "get or create" for the single ACTIVE cart per customer.
-     * Relies on the partial unique index uq_cart_active_user.
-     */
+    @EntityGraph(attributePaths = {"items", "items.departure", "items.departure.tour"})
+    Optional<Cart> findDetailedByUserIdAndStatus(Long userId, CartStatus status);
+
     @Modifying
     @Query(value = """
             INSERT INTO cart (user_id, status, currency)

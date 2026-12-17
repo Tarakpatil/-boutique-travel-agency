@@ -9,8 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface InvoiceSequenceRepository extends JpaRepository<InvoiceSequence, String> {
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select s from InvoiceSequence s where s.financialYear = :financialYear")
-    Optional<InvoiceSequence> lockByFinancialYear(@Param("financialYear") String financialYear);
+    @Query("select s from InvoiceSequence s where s.financialYear = :fy")
+    Optional<InvoiceSequence> findByFinancialYearForUpdate(@Param("fy") String fy);
 }

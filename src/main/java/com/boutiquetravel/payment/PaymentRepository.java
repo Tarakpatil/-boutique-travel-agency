@@ -12,4 +12,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
 
     Optional<Payment> findByProviderAndProviderPaymentId(String provider, String providerPaymentId);
+
+    Optional<Payment> findFirstByOrderIdOrderByIdDesc(Long orderId);
 }

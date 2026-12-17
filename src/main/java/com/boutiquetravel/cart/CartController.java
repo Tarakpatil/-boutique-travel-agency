@@ -21,7 +21,7 @@ import static com.boutiquetravel.cart.CartDtos.UpdateCartItemRequest;
 
 @Tag(name = "Cart")
 @RestController
-@RequestMapping("/api/cart")
+@RequestMapping({"/api/v1/cart", "/api/cart"})
 public class CartController {
 
     private final CartService cartService;
@@ -58,3 +58,4 @@ public class CartController {
         return cartService.removeItem(currentUser.id(), itemId);
     }
 }
+

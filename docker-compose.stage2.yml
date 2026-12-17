@@ -1,0 +1,95 @@
+﻿# Local full-stack stack for Stage 2 (frontend + backend + Postgres).
+# This file is additive; it does not modify the existing docker-compose.yml.
+#
+# Usage:
+#   docker compose -f docker-compose.stage2.yml up --build
+#
+# Reset DB (destructive - removes volumes, re-runs Flyway migrations + seed):
+#   docker compose -f docker-compose.stage2.yml down -v
+#   docker compose -f docker-compose.stage2.yml up --build
+#
+# Notes:
+# - Backend runs from source via Maven (no backend Dockerfile required).
+# - Frontend is built with VITE_API_BASE_URL baked in at image build time.
+# - Default seeded admin: admin@wayfarertrails.test / Admin@12345
+# - Refresh token cookie is HttpOnly/SameSite=Strict on /api/v1/auth (see backend config).
+
+name: wayfarer-stage2
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: wayfarer-stage2-db
+    environment:
+      POSTGRES_DB: travel_boutique
+      POSTGRES_USER: travel_app
+      POSTGRES_PASSWORD: change-me
+    ports:
+      - "5433:5432"
+    volumes:
+      - wayfarer_stage2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travel_app -d travel_boutique"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: maven:3.9.9-eclipse-temurin-21
+    container_name: wayfarer-stage2-backend
+    working_dir: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8080"
+      DB_URL: jdbc:postgresql://db:5432/travel_boutique
+      DB_USER: travel_app
+      DB_PASSWORD: change-me
+      JWT_SECRET: dev-only-secret-change-me-32-bytes-minimum!
+      JWT_ISSUER: travel-boutique-api
+      JWT_TTL: PT30M
+      CORS_ALLOWED_ORIGINS: http://localhost:4173,http://127.0.0.1:4173,http://localhost:8081
+      REFRESH_TOKEN_TTL: P7D
+      REFRESH_COOKIE_SECURE: "false"
+      REFRESH_COOKIE_SAMESITE: Strict
+      REFRESH_COOKIE_PATH: /api/v1/auth
+      SEED_ADMIN_EMAIL: admin@wayfarertrails.test
+      SEED_ADMIN_PASSWORD: Admin@12345
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/app
+      - wayfarer_stage2_m2:/root/.m2
+    command: >
+      sh -c "if [ -f ./mvnw ]; then chmod +x ./mvnw && ./mvnw -q -DskipTests spring-boot:run;
+      else mvn -q -DskipTests spring-boot:run; fi"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8080/api/v1
+    container_name: wayfarer-stage2-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4173:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  wayfarer_stage2_pgdata:
+  wayfarer_stage2_m2:

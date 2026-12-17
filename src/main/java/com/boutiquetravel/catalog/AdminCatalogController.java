@@ -26,7 +26,7 @@ import static com.boutiquetravel.catalog.CatalogDtos.TourSummary;
 
 @Tag(name = "Admin - Catalog")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping({"/api/v1/admin", "/api/admin"})
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminCatalogController {
 
@@ -88,3 +88,4 @@ public class AdminCatalogController {
         return adminCatalogService.updateDeparture(departureId, request);
     }
 }
+

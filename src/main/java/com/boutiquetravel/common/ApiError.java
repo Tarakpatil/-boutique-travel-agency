@@ -6,22 +6,25 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * Stable error envelope for every non-2xx response, including security filter rejections.
+ * RFC 7807-ish problem+json payload (with stable `code`/`fieldErrors` extensions).
  */
 public record ApiError(
-        Instant timestamp,
+        String type,
+        String title,
         int status,
+        String detail,
+        String instance,
         String code,
-        String message,
-        String path,
+        Instant timestamp,
         Map<String, String> fieldErrors
 ) {
 
     public static ApiError of(HttpStatus status, String code, String message, String path) {
-        return new ApiError(Instant.now(), status.value(), code, message, path, null);
+        return new ApiError("about:blank", code, status.value(), message, path, code, Instant.now(), null);
     }
 
     public static ApiError validation(String message, String path, Map<String, String> fieldErrors) {
-        return new ApiError(Instant.now(), HttpStatus.BAD_REQUEST.value(), "VALIDATION_FAILED", message, path, fieldErrors);
+        return new ApiError("about:blank", "VALIDATION_FAILED", HttpStatus.BAD_REQUEST.value(), message, path,
+                "VALIDATION_FAILED", Instant.now(), fieldErrors);
     }
 }
